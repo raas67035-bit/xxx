@@ -1,0 +1,35 @@
+{% macro line(label,desc) %}<div class="line"><div><strong>{{label}}</strong><p>{{desc}}</p></div>{{caller()}}</div>{% endmacro %}
+<h1>{{view|title}}</h1>
+{% if view=='settings' %}
+<p>Your account, sign-in and how your dashboard looks.</p>
+<section class="options"><h2>Your account</h2>
+{% call line('Name',name+' · shown to people on your team.') %}<button data-field="name">Change</button>{% endcall %}
+{% call line('Discord','Connected' if prefs.discord_id else 'Not connected') %}{% if not prefs.discord_id and oauth %}<a href="/auth/discord">Discord sign-in</a>{% endif %}{% endcall %}
+{% call line('Email',prefs.email or 'Not set') %}<button data-field="email">Change</button>{% endcall %}
+{% call line('Discord reminders','Preference only. No DMs or emails in dry run.') %}<button class="bare" role="switch" aria-label="Discord reminders" data-pref="reminders" aria-checked="{{'true' if prefs.reminders else 'false'}}"><i></i></button>{% endcall %}
+{% call line('How you sign in','With Discord.' if prefs.discord_id else 'With your local username and password.') %}{% endcall %}
+{% call line('Your slots','%s of %s in use'|format(count,slots)) %}<a class="button" href="/billing">Billing</a>{% endcall %}</section>
+<section class="options"><h2>Sign-in &amp; security</h2>
+{% if not prefs.discord_id %}{% call line('Password','Changing your password signs out other sessions.') %}<button data-field="password">Change password</button>{% endcall %}{% endif %}
+{% call line('Other devices','Signed in on a shared or lost device? Sign it out from here. This browser stays signed in.') %}<button id="sessions">Sign out other devices</button>{% endcall %}
+{% call line('Sign out','Sign out of this browser.') %}<button data-post="/api/logout">Sign out</button>{% endcall %}</section>
+<section class="options"><h2>Dashboard</h2>
+{% call line('Show extra controls on server cards','Show server IDs, account and timing controls directly on each card.') %}<button class="bare" role="switch" data-pref="extra" aria-label="Extra controls" aria-checked="{{'true' if prefs.extra else 'false'}}"><i></i></button>{% endcall %}
+{% call line('Timing, accounts and spacing','These are set per server. Open a server and press Settings.') %}<a href="/servers" class="button">Open Servers</a>{% endcall %}
+{% call line('Mods and helpers','Let your mods see your servers without sharing your login.') %}<a href="/team" class="button">Team</a>{% endcall %}</section>
+<section class="options"><h2>Good to know</h2>
+{% call line('Why bump accounts look offline','Profiles are simulated. Activity shows each completed dry run.') %}<a href="/accounts">Accounts</a>{% endcall %}
+{% call line('Need help?','Get support on Discord.') %}<a href="{{support}}" class="button">Get support ↗</a>{% endcall %}</section>
+<dialog><form id="change"><h2></h2><label>Current password<input type="password" name="current" autocomplete="current-password"></label><label><span></span><input name="value"></label><p role="alert"></p><button type="button" id="cancel">Cancel</button> <button class="primary">Save changes</button></form></dialog>
+{% elif view=='billing' %}
+<p>Plan preview · No payments or automatic charges.</p>
+<section><h2>Your slots</h2>{{count}} of {{slots}} in use · <span class="trialDate"></span></section>
+<section><h2>Choose a plan</h2><p>One slot per server and listing bot. Simulation capacity grows automatically.</p>
+{% for n in [1,3,6,12,24,48,100] %}{% call line(n|string+(' slot' if n==1 else ' slots'),{1:'$4.88',3:'$7.99',6:'$14.49',12:'$26.49'}.get(n,'') ) %}<button data-plan="{{n}}" {{'disabled' if n<count or n==slots}}>{{'Selected' if n==slots else 'Choose'}}</button>{% endcall %}{% endfor %}</section>
+{% else %}
+<p>Share server names, status and schedules with a local user. View only.</p>
+<section><h2>People on your team</h2><form id="share"><label>Username<input required name="username" maxlength="64"></label><button class="primary">Share all servers</button></form>
+{% for m in members %}{% call line(m.username,'All servers') %}<button data-remove="{{m.username}}">Remove</button>{% endcall %}{% endfor %}</section>
+<section><h2>Shared with you</h2>{% for s in shared %}<div class="line">{{s.username}} · {{s.guild_name or 'No servers'}} {{s.state or ''}}{% if s.state=='running' %}<time data-time="{{s.next_bump}}"></time>{% endif %}</div>{% else %}No shared servers yet.{% endfor %}</section>
+{% endif %}
+<form hidden id="preferences"><input name="name" value="{{name}}"><input name="email" value="{{prefs.email}}"><input name="slots" value="{{prefs.slots}}"><input name="extra" value="{{prefs.extra}}"><input name="reminders" value="{{prefs.reminders}}"></form>

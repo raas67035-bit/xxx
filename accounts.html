@@ -1,0 +1,5 @@
+<h2>Simulation accounts</h2><p>Use labels for local test profiles. No Discord credentials needed.</p>
+<form id="profile"><input name="label" placeholder="Profile label" required maxlength="40" aria-label="Profile label"><button class="primary">Add profile</button></form>
+{% for a in accounts %}<section class="row"><strong>{{a.label}}</strong>{{'Enabled' if a.enabled else 'Disabled'}} · {{a.fails}} failures
+<div><button data-post="/api/accounts/{{a.id}}/toggle">{{'Disable' if a.enabled else 'Enable'}}</button>
+<button data-post="/api/accounts/{{a.id}}/delete">Delete</button></div></section>{% endfor %}
